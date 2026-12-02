@@ -160,6 +160,13 @@ def test_recommendations_use_bookmarks_and_views(client):
     assert all(m["predictedRating"] is None for m in body["recommendations"])
 
 
+def test_cache_headers(client):
+    assert "max-age=300" in client.get("/movies?pageSize=1").headers["Cache-Control"]
+    assert "max-age=300" in client.get("/genres").headers["Cache-Control"]
+    assert client.get("/recommendations", headers=auth("tok-alice")).headers["Cache-Control"] == "private, no-store"
+    assert "Cache-Control" not in client.get("/movies?sort=bogus").headers  # errors are not cached
+
+
 def test_cors_only_allows_known_origins(client):
     good = client.get("/", headers={"Origin": "http://localhost:5173"})
     bad = client.get("/", headers={"Origin": "https://evil.example"})

@@ -55,6 +55,22 @@ allowed_origins = [
 ]
 CORS(app, origins=allowed_origins)
 
+# Browser caching. The catalogue only changes when a new model is deployed, so browsers may
+# reuse it for 5 minutes (stale-while-revalidate lets them show the old copy while they
+# refresh it). Recommendations are personal and change with every rating: never cached.
+CATALOG_CACHE = "public, max-age=300, stale-while-revalidate=3600"
+CATALOG_PREFIXES = ("/movies", "/genres")
+
+
+@app.after_request
+def cache_headers(response):
+    if request.method == "GET" and response.status_code == 200 and "Cache-Control" not in response.headers:
+        if request.path.startswith(CATALOG_PREFIXES):
+            response.headers["Cache-Control"] = CATALOG_CACHE
+        elif request.path.startswith("/recommendations"):
+            response.headers["Cache-Control"] = "private, no-store"
+    return response
+
 
 def get_verified_uid():
     """Return (uid, None) for a valid Firebase ID token, else (None, error response)."""
